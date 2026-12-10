@@ -1,0 +1,15 @@
+# Superpowers SDD ワークスペース（レジャー等のスクラッチ。履歴には含めない）
+.superpowers/
+
+# 作業用のメモ（設計・計画。公開しない）
+docs/superpowers/
+
+# 配布物（bin/zip.sh で作る。リポジトリには含めない）
+dist/
+*.zip
+
+# OS / エディタ
+.DS_Store
+Thumbs.db
+*.swp
+*~

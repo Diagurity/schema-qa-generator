@@ -1,0 +1,397 @@
+/* Schema Q&A Generator 設定画面（他の Diagurity 製プラグインと同じ型） */
+.sqg-settings {
+	--sqg-brand1: #059669;
+	--sqg-brand2: #0284c7;
+	--sqg-line: #dcdcde;
+	--sqg-muted: #646970;
+	--sqg-soft: #f6f7f7;
+	--sqg-ok: #00a32a;
+	max-width: 900px;
+	font-size: 13px;
+}
+
+.sqg-settings p {
+	margin: 0;
+}
+
+/* ヒーロー */
+.sqg-hero {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	margin: 16px 0 20px;
+	padding: 24px 28px;
+	border-radius: 12px;
+	color: #fff;
+	background: linear-gradient(135deg, var(--sqg-brand1), var(--sqg-brand2));
+	box-shadow: 0 6px 20px rgba(2, 132, 199, 0.25);
+}
+
+.sqg-hero > .dashicons {
+	flex: none;
+	width: 52px;
+	height: 52px;
+	font-size: 30px;
+	line-height: 52px;
+	text-align: center;
+	border-radius: 14px;
+	background: rgba(255, 255, 255, 0.18);
+}
+
+.sqg-hero-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.sqg-hero h1 {
+	margin: 0 0 4px;
+	padding: 0;
+	color: #fff;
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.sqg-hero p {
+	color: rgba(255, 255, 255, 0.9);
+	font-size: 14px;
+	line-height: 1.6;
+}
+
+.sqg-hero code {
+	padding: 1px 6px;
+	border-radius: 4px;
+	background: rgba(255, 255, 255, 0.2);
+	color: #fff;
+}
+
+.sqg-badge {
+	flex: none;
+	align-self: flex-start;
+	padding: 4px 11px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.18);
+	font-size: 12px;
+	font-weight: 700;
+}
+
+/* カード */
+.sqg-steps {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.sqg-card {
+	margin-bottom: 12px;
+	padding: 20px 22px;
+	border: 1px solid var(--sqg-line);
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.sqg-step {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	margin-bottom: 8px;
+	border-radius: 50%;
+	background: var(--sqg-brand2);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.sqg-howto strong {
+	display: block;
+	margin-bottom: 4px;
+	font-size: 14px;
+}
+
+.sqg-howto p,
+.sqg-desc {
+	color: var(--sqg-muted);
+	line-height: 1.7;
+}
+
+.sqg-card-title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 6px;
+	padding: 0;
+	font-size: 15px;
+}
+
+.sqg-card-title .dashicons {
+	color: var(--sqg-brand2);
+}
+
+.sqg-card-title code {
+	font-size: 13px;
+}
+
+/* 投稿タイプのチップ */
+.sqg-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 14px;
+}
+
+.sqg-chip {
+	position: relative;
+}
+
+.sqg-chip input {
+	position: absolute;
+	opacity: 0;
+}
+
+.sqg-chip span {
+	display: inline-block;
+	padding: 7px 16px;
+	border: 1px solid var(--sqg-line);
+	border-radius: 999px;
+	background: var(--sqg-soft);
+	cursor: pointer;
+	transition: background 0.15s, border-color 0.15s;
+}
+
+.sqg-chip input:checked + span {
+	border-color: var(--sqg-brand2);
+	background: var(--sqg-brand2);
+	color: #fff;
+}
+
+.sqg-chip input:focus-visible + span {
+	outline: 2px solid var(--sqg-brand2);
+	outline-offset: 2px;
+}
+
+/* オン/オフ スイッチ */
+.sqg-switch {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	margin-top: 14px;
+	cursor: pointer;
+}
+
+.sqg-switch input {
+	position: absolute;
+	opacity: 0;
+}
+
+.sqg-switch-ui {
+	position: relative;
+	flex: none;
+	width: 40px;
+	height: 22px;
+	border-radius: 999px;
+	background: #c3c4c7;
+	transition: background 0.15s;
+}
+
+.sqg-switch-ui::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+	transition: transform 0.15s;
+}
+
+.sqg-switch input:checked + .sqg-switch-ui {
+	background: var(--sqg-brand2);
+}
+
+.sqg-switch input:checked + .sqg-switch-ui::after {
+	transform: translateX(18px);
+}
+
+.sqg-switch input:focus-visible + .sqg-switch-ui {
+	outline: 2px solid var(--sqg-brand2);
+	outline-offset: 2px;
+}
+
+.sqg-switch-label {
+	font-weight: 600;
+}
+
+.sqg-desc-after {
+	margin-top: 10px !important;
+}
+
+.sqg-settings .submit {
+	margin: 4px 0 20px;
+	padding: 0;
+}
+
+/* ショートコード一覧 */
+.sqg-codes {
+	margin-top: 14px;
+	border: 1px solid var(--sqg-line);
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+.sqg-code-row {
+	display: grid;
+	grid-template-columns: 190px auto 1fr;
+	gap: 6px 14px;
+	align-items: center;
+	padding: 12px 14px;
+}
+
+.sqg-code-row + .sqg-code-row {
+	border-top: 1px solid var(--sqg-line);
+}
+
+.sqg-code-row code {
+	justify-self: start;
+	padding: 4px 10px;
+	border: 1px solid #c5d9ed;
+	border-radius: 6px;
+	background: #f0f6fc;
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12.5px;
+}
+
+.sqg-code-row p {
+	color: var(--sqg-muted);
+	line-height: 1.6;
+}
+
+/* コピー */
+.sqg-copy.button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+/* WP 本体の .wp-core-ui .button .dashicons { line-height: 1.9 } に負けると記号が下にずれるので、
+   それより強い指定で行の高さを 1 に戻し、箱の中央に置く */
+.sqg-settings .sqg-copy.button .dashicons {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	font-size: 16px;
+	line-height: 1;
+	vertical-align: middle;
+}
+
+.sqg-settings .sqg-copy.button .dashicons::before {
+	line-height: 1;
+}
+
+.sqg-copy.is-copied {
+	border-color: var(--sqg-ok);
+	color: var(--sqg-ok);
+}
+
+/* テーマ用のコード例 */
+.sqg-example {
+	margin-top: 16px;
+}
+
+.sqg-example + .sqg-example {
+	margin-top: 20px;
+	padding-top: 18px;
+	border-top: 1px dashed var(--sqg-line);
+}
+
+.sqg-example h3 {
+	margin: 0 0 4px;
+	font-size: 14px;
+}
+
+.sqg-codeblock {
+	position: relative;
+	margin-top: 10px;
+}
+
+.sqg-codeblock pre {
+	margin: 0;
+	padding: 14px 16px;
+	overflow: auto;
+	border-radius: 8px;
+	background: #1e1f2b;
+	color: #e7e9ee;
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12.5px;
+	line-height: 1.65;
+	tab-size: 4;
+}
+
+.sqg-codeblock code {
+	padding: 0;
+	background: none;
+	color: inherit;
+	font-size: inherit;
+}
+
+.sqg-codeblock .sqg-copy {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+}
+
+/* 黒いコード欄の上でも読めるよう白地に */
+.sqg-settings .sqg-codeblock .sqg-copy.button {
+	background: #fff;
+}
+
+.sqg-tips {
+	margin: 12px 0 0 1.4em;
+	list-style: disc;
+	color: var(--sqg-muted);
+}
+
+.sqg-tips li {
+	margin: 3px 0;
+	line-height: 1.6;
+}
+
+.sqg-tips code,
+.sqg-desc code {
+	font-size: 12px;
+}
+
+@media (max-width: 782px) {
+	.sqg-hero {
+		flex-wrap: wrap;
+	}
+
+	.sqg-steps {
+		grid-template-columns: 1fr;
+	}
+
+	.sqg-code-row {
+		grid-template-columns: 1fr auto;
+	}
+
+	.sqg-code-row p {
+		grid-column: 1 / -1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sqg-chip span,
+	.sqg-switch-ui,
+	.sqg-switch-ui::after {
+		transition: none;
+	}
+}

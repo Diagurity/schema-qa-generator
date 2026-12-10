@@ -1,0 +1,247 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: schema-qa-generator 1.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-10 18:00+0900\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: schema-qa-generator\n"
+
+#. Description
+msgid "Register Q&As on posts and pages, and output them automatically as FAQPage JSON-LD structured data. Show them on the page with the [faq] shortcode."
+msgstr "投稿・固定ページに Q&A を登録すると、FAQPage の JSON-LD 構造化データを自動で出力します。ショートコード [faq] でページ上にも表示できます。"
+
+#: includes/class-metabox.php
+msgid "Q&A structured data"
+msgstr "Q&A 構造化データ"
+
+#. translators: 1: number of rows, 2: maximum number of rows
+#: includes/class-metabox.php
+#, php-format
+msgid "%1$s rows (max %2$s)"
+msgstr "%1$s 件 / 最大 %2$s 件"
+
+#. translators: %s: maximum number of rows
+#: includes/class-metabox.php
+#, php-format
+msgid "You can add up to %s rows."
+msgstr "最大 %s 件までです。"
+
+#. translators: %s: FAQPage
+#: includes/class-metabox.php
+#, php-format
+msgid "Add question-and-answer pairs. Once a post has at least one Q&A, its published page outputs %s structured data automatically."
+msgstr "質問と回答のペアを追加してください。記事に1つ以上の Q&A を登録すると、公開ページに %s 構造化データが自動で出力されます。"
+
+#. translators: 1: line break tag, 2: list tags, 3: paragraph tag, 4: bold tags, 5: link tag, 6: line break tag
+#: includes/class-metabox.php
+#, php-format
+msgid "Answers can use basic tags such as %1$s (line break), %2$s (lists), %3$s (paragraph), %4$s (bold) and %5$s (link). Line breaks you type become %6$s automatically, so you do not need to add them."
+msgstr "回答には %1$s（改行）／%2$s（箇条書き）／%3$s（段落）／%4$s（強調）／%5$s（リンク）などの基本的なタグも使えます。文中の改行は自動で %6$s に変わるので、書く必要はありません。"
+
+#: includes/class-metabox.php
+msgid "+ Add a row"
+msgstr "＋ 行を追加"
+
+#: includes/class-metabox.php
+msgid "Delete this row"
+msgstr "この行を削除"
+
+#: includes/class-metabox.php
+msgid "Delete"
+msgstr "削除"
+
+#: includes/class-metabox.php
+msgid "Question (Q)"
+msgstr "質問（Q）"
+
+#: includes/class-metabox.php
+msgid "e.g. Can I reserve a parking space?"
+msgstr "例：駐車場は予約できますか？"
+
+#: includes/class-metabox.php
+msgid "Answer (A)"
+msgstr "回答（A）"
+
+#: includes/class-metabox.php
+msgid "e.g. Yes. Book through the online form by the day before."
+msgstr "例：オンラインフォームから前日までご予約いただけます。"
+
+#: includes/class-settings.php
+msgid "Copied"
+msgstr "コピーしました"
+
+#: includes/class-settings.php
+msgid "Could not copy"
+msgstr "コピーできませんでした"
+
+#: includes/class-settings.php
+msgid "Settings"
+msgstr "設定"
+
+#: includes/class-settings.php
+msgid "Shows all Q&As registered on the post. This is usually all you need."
+msgstr "その記事に登録した Q&A をすべて表示します。基本はこれだけです。"
+
+#: includes/class-settings.php
+msgid "Shows the list with the first item open."
+msgstr "最初の1件を開いた状態で表示します。"
+
+#: includes/class-settings.php
+msgid "Shows the list with the item of that number open."
+msgstr "指定した番号の1件を開いた状態で表示します。"
+
+#: includes/class-settings.php
+msgid "Shows the Q&As of another post (ID 123), for reusing a shared FAQ. Only published posts are shown."
+msgstr "別の記事（ID 123）の Q&A を表示します。共通の FAQ を使い回すときに（公開中の記事だけが対象）。"
+
+#: includes/class-settings.php
+msgid "Skip rows whose question or answer is empty (the same rule as the structured data)"
+msgstr "質問か回答が空の行は出さない（構造化データと同じ条件にそろえる）"
+
+#: includes/class-settings.php
+msgid "FAQ"
+msgstr "よくある質問"
+
+#: includes/class-settings.php
+msgid "Copy"
+msgstr "コピー"
+
+#. translators: %s: [faq] shortcode
+#: includes/class-settings.php
+#, php-format
+msgid "Outputs the Q&As you register on each post as structured data for search engines (FAQPage JSON-LD), automatically. With the %s shortcode you can also show the same content on the page as an accordion."
+msgstr "記事に登録した Q&A を、検索エンジン向けの構造化データ（FAQPage の JSON-LD）として自動で出力します。ショートコード %s を使えば、同じ内容をページ上に開閉式で表示することもできます。"
+
+#: includes/class-settings.php
+msgid "Choose post types"
+msgstr "投稿タイプを選ぶ"
+
+#: includes/class-settings.php
+msgid "In the settings below, choose the post types you register Q&As on."
+msgstr "下の設定で、Q&A を登録する投稿タイプを選びます。"
+
+#: includes/class-settings.php
+msgid "Enter Q&As"
+msgstr "Q&A を入力する"
+
+#: includes/class-settings.php
+msgid "Enter questions and answers in the “Q&A structured data” box on the post edit screen."
+msgstr "記事の編集画面にある「Q&A 構造化データ」ボックスに、質問と回答を入力します。"
+
+#: includes/class-settings.php
+msgid "Publish, and it is output automatically"
+msgstr "公開すると自動で出力"
+
+#. translators: %s: [faq] shortcode
+#: includes/class-settings.php
+#, php-format
+msgid "The structured data is output automatically. To also show the Q&As on the page, put %s in the content or display them from your theme."
+msgstr "構造化データは自動で出ます。ページ上にも見せるときは、本文に %s を書くか、テーマで表示します。"
+
+#: includes/class-settings.php
+msgid "Post types"
+msgstr "対象の投稿タイプ"
+
+#: includes/class-settings.php
+msgid "The chosen post types get a Q&A box on their edit screen, and their published pages output structured data. If you save with none chosen, Posts and Pages are used."
+msgstr "選んだ投稿タイプの編集画面に Q&A の入力ボックスが付き、公開ページに構造化データが出力されます。何も選ばずに保存すると「投稿」と「固定ページ」になります。"
+
+#. translators: %s: [faq] shortcode
+#: includes/class-settings.php
+#, php-format
+msgid "%s appearance (CSS/JS)"
+msgstr "%s の見た目（CSS/JS）"
+
+#. translators: %s: [faq] shortcode
+#: includes/class-settings.php
+#, php-format
+msgid "The accordion styling and script (CSS/JS) are output only on pages that contain %1$s, and only once. Pages without %1$s get nothing."
+msgstr "開閉アニメーション付きの見た目（CSS/JS）は、%1$s を置いたページにだけ、1回だけ出力されます。%1$s を使っていないページには何も出ません。"
+
+#: includes/class-settings.php
+msgid "Do not output the plugin’s CSS/JS"
+msgstr "プラグインの CSS/JS を出力しない"
+
+#. translators: 1: [faq] shortcode, 2: CSS class name
+#: includes/class-settings.php
+#, php-format
+msgid "For sites whose theme provides its own FAQ styling and toggle. When this is on, %1$s outputs only the HTML and classes (such as %2$s). Normally, leave it off."
+msgstr "テーマ側で FAQ の見た目と開閉を作るサイト向けです。オンにすると %1$s は HTML とクラス（%2$s など）だけを出力します。通常はオフのままにしてください。"
+
+#: includes/class-settings.php
+msgid "Save settings"
+msgstr "設定を保存"
+
+#: includes/class-settings.php
+msgid "Show with a shortcode"
+msgstr "ショートコードで表示する"
+
+#: includes/class-settings.php
+msgid "Shows the post’s Q&As as an accordion anywhere in the content. No heading is added, so put one just before it if you need one."
+msgstr "記事に登録した Q&A を、本文の好きな位置に開閉式で表示します。見出しは付かないので、必要なら直前に見出しを置いてください。"
+
+#: includes/class-settings.php
+msgid "The display and the structured data come from the same data, so they always match."
+msgstr "表示と構造化データは同じデータから出るので、内容がずれません。"
+
+#. translators: 1: [sqg_faq] shortcode, 2: [faq] shortcode
+#: includes/class-settings.php
+#, php-format
+msgid "%1$s works the same way (use it when another plugin also uses the name %2$s)."
+msgstr "%1$s も同じ働きです（他のプラグインと %2$s の名前がぶつかるときに）。"
+
+#: includes/class-settings.php
+msgid "Writing it in a theme template"
+msgstr "テーマのテンプレートに書く場合"
+
+#. translators: %s: single.php
+#: includes/class-settings.php
+#, php-format
+msgid "How to show the FAQ from templates such as %s. Either way, the plugin outputs the structured data (JSON-LD) automatically, so the theme does not need to."
+msgstr "%s などのテンプレートから表示するときの書き方です。構造化データ（JSON-LD）はどちらの方法でもプラグインが自動で出力するので、テーマ側で書く必要はありません。"
+
+#: includes/class-settings.php
+msgid "A. Use the plugin’s look as it is"
+msgstr "A. プラグインの見た目をそのまま使う"
+
+#. translators: %s: shortcode_exists()
+#: includes/class-settings.php
+#, php-format
+msgid "Calls the shortcode from the template. It checks %s first, so that “[faq]” is not printed as text when the plugin is deactivated."
+msgstr "ショートコードをテンプレートから呼び出します。プラグインを停止したときに「[faq]」という文字がそのまま出ないよう、%s で確かめてから呼びます。"
+
+#: includes/class-settings.php
+msgid "B. Build the HTML and look in your theme"
+msgstr "B. テーマで HTML と見た目を作る"
+
+#: includes/class-settings.php
+msgid "Takes the Q&A data and shows it with your theme’s HTML, so the theme decides the design and how it opens and closes."
+msgstr "Q&A のデータを取り出して、テーマの HTML で表示します。デザインや開閉の動きをテーマで自由に作れます。"
+
+#. translators: 1: function call, 2: shape of the returned array
+#: includes/class-settings.php
+#, php-format
+msgid "%1$s returns an array shaped like %2$s."
+msgstr "%1$s は %2$s の配列を返します。"
+
+#. translators: 1: esc_html(), 2: wp_kses_post()
+#: includes/class-settings.php
+#, php-format
+msgid "The question is plain text, so output it through %1$s. The answer can contain line breaks and some HTML, so output it through %2$s."
+msgstr "質問はテキストなので %1$s、回答は改行や一部の HTML を含むので %2$s を通して出力します。"
+
+#. translators: %s: function_exists()
+#: includes/class-settings.php
+#, php-format
+msgid "Because it checks %s, the theme keeps working if the plugin is deactivated (the FAQ simply disappears)."
+msgstr "%s で確かめているので、プラグインを停止してもテーマはエラーになりません（FAQ が出なくなるだけです）。"
+
+#. translators: %s: [faq] shortcode
+#: includes/class-settings.php
+#, php-format
+msgid "Do not put %1$s on pages where your theme shows the FAQ (it would appear twice). Without %1$s, the plugin’s CSS/JS is not output either, so the “Do not output” setting above can stay off."
+msgstr "テーマで表示するページには %1$s を置かないでください（FAQ が2つ並びます）。%1$s を使わなければプラグインの CSS/JS も出ないので、上の「出力しない」設定はオフのままで構いません。"
