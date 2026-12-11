@@ -12,7 +12,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'SQG_VERSION',    '1.1.0' );
+define( 'SQG_VERSION',    '1.2.0' );
 define( 'SQG_DIR',        plugin_dir_path( SQG_FILE ) );
 define( 'SQG_URL',        plugin_dir_url( SQG_FILE ) );
 define( 'SQG_META_KEY',   '_sqg_faqs' );
@@ -24,6 +24,7 @@ define( 'SQG_MAX_A_LEN',  3000 );
 // 更新の知らせの読み先（diagurity.com/wp-plugins/ の配信用の中継。CoreServer からは diagurity.com へ直接つながらない）
 define( 'SQG_UPDATE_URL', 'https://seccheck-fetcher.odd-brook-2273.workers.dev/wp-plugins/updates/schema-qa-generator.json' );
 
+require_once SQG_DIR . 'includes/class-scope.php';
 require_once SQG_DIR . 'includes/class-settings.php';
 require_once SQG_DIR . 'includes/class-metabox.php';
 require_once SQG_DIR . 'includes/class-generator.php';
@@ -53,22 +54,20 @@ function sqg_get_target_post_types(): array {
 }
 
 /**
- * 投稿に保存されている FAQ 配列を取得
+ * 投稿の Q&A を取得（テーマのテンプレート用の公開関数）。
+ * 使わない投稿タイプや、ページごとのスイッチがオフの投稿では空の配列を返す。
  * @return array<int, array{question:string, answer:string}>
  */
 function sqg_get_faqs( int $post_id ): array {
-    $data = get_post_meta( $post_id, SQG_META_KEY, true );
-    if ( ! is_array( $data ) ) return [];
+    return SQG_Scope::faqs( $post_id );
+}
 
-    $out = [];
-    foreach ( $data as $row ) {
-        if ( ! is_array( $row ) ) continue;
-        $q = isset( $row['question'] ) ? (string) $row['question'] : '';
-        $a = isset( $row['answer'] )   ? (string) $row['answer']   : '';
-        if ( $q === '' && $a === '' ) continue;
-        $out[] = [ 'question' => $q, 'answer' => $a ];
-    }
-    return $out;
+/**
+ * 読み込む CSS/JS の版。ファイルの更新時刻を付け、更新したときにブラウザが取り直すようにする。
+ */
+function sqg_asset_version( string $file ): string {
+    $path = SQG_DIR . $file;
+    return SQG_VERSION . ( file_exists( $path ) ? '.' . filemtime( $path ) : '' );
 }
 
 /**

@@ -3,7 +3,7 @@
  * Plugin Name: Schema Q&A Generator
  * Plugin URI:  https://diagurity.com/wp-plugins/schema-qa-generator/
  * Description: Register Q&As on posts and pages, and output them automatically as FAQPage JSON-LD structured data. Show them on the page with the [faq] shortcode.
- * Version:     1.1.0
+ * Version:     1.2.0
  * Author:      Diagurity
  * Author URI:  https://diagurity.com/wp-plugins/
  * License:     GPL-2.0-or-later

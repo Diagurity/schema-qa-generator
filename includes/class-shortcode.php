@@ -15,23 +15,89 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  */
 class SQG_Shortcode {
 
-    /** 資産（インライン CSS/JS）を本リクエストで出力済みか */
+    /** 本文の [faq] / [sqg_faq]（[[faq]] のように文字として見せる書き方は除く）。1 = 属性の文字列 */
+    const PATTERN = '/(?<!\[)\[(?:faq|sqg_faq)(?=[\s\]\/])([^\]]*)\](?!\])/i';
+
+    /** テンプレートやウィジェットから呼ばれたとき、インライン CSS/JS を本リクエストで出力済みか */
     private static bool $assets_done = false;
+
+    /** <head> に CSS/JS を出力済みか */
+    private static bool $head_done = false;
+
+    /** このリクエストで CSS/JS を <head> に出すか（null = まだ決めていない） */
+    private static ?bool $head_mode = null;
 
     public function __construct() {
         add_shortcode( 'faq', [ $this, 'render' ] );
         add_shortcode( 'sqg_faq', [ $this, 'render' ] );
+        add_action( 'wp_head', [ $this, 'head_assets' ] );
+    }
+
+    /**
+     * 本文の中の [faq] / [sqg_faq] の属性の文字列を返す。
+     * HTML コメントの中は WordPress がショートコードを動かさないので数えない。
+     */
+    public static function find_in_content( string $content ): array {
+        $content = (string) preg_replace( '/<!--.*?-->/s', '', $content );
+        return preg_match_all( self::PATTERN, $content, $m ) ? $m[1] : [];
+    }
+
+    /**
+     * 本文に中身のある [faq] がある個別ページでは、CSS/JS を <head> に1回出す。
+     *
+     * 目次プラグインや SEO プラグインは、本物の本文より先に（wp_head の途中でも）本文のフィルタを
+     * 裏で回すことがある（その出力は捨てられる）。「最初に描画したときに出す」だけだと、その裏の描画で
+     * 1回分を使い切り、本物の本文に CSS/JS が付かない。そこで <head> に出すかどうかは本文から決め、
+     * そのページでは描画のたびに CSS/JS を付けない。
+     * オフのページ・FAQ が空のページ・パスワード保護中のページは中身が出ないので、何も出さない。
+     */
+    public function head_assets(): void {
+        if ( self::$head_done || ! $this->head_mode() ) return;
+        self::$head_done = true;
+        echo self::assets_html();
+    }
+
+    /**
+     * このリクエストで CSS/JS を <head> に出すか。本文の [faq] から一度だけ決めて覚える。
+     * テーマのテンプレートやウィジェットから呼ぶ場合（本文に [faq] が無い）は false で、従来どおり最初の描画で出す。
+     */
+    private function head_mode(): bool {
+        if ( self::$head_mode !== null ) return self::$head_mode;
+        if ( ! did_action( 'wp' ) ) return false; // 表示するページがまだ決まっていない（覚えずに、後でもう一度決める）
+        self::$head_mode = false;
+        if ( sqg_get_opt( 'disable_assets' ) || ! is_singular() ) return false;
+        $post = get_queried_object();
+        if ( ! $post instanceof WP_Post || post_password_required( $post ) ) return false;
+        foreach ( self::find_in_content( (string) $post->post_content ) as $attrs ) {
+            if ( $this->markup( (array) shortcode_parse_atts( $attrs ), (int) $post->ID ) !== '' ) {
+                return self::$head_mode = true;
+            }
+        }
+        return false;
     }
 
     /**
      * ショートコールバック。対象投稿の FAQ を描画して返す。
+     * CSS/JS は、<head> に出すページでは付けず、それ以外のページでは最初の描画に1回だけ付ける。
      */
     public function render( $atts ): string {
-        $atts = shortcode_atts( [ 'id' => '', 'open' => 'none' ], (array) $atts, 'faq' );
+        $markup = $this->markup( (array) $atts );
+        if ( $markup === '' ) return '';
+        if ( sqg_get_opt( 'disable_assets' ) || self::$assets_done || $this->head_mode() ) return $markup;
 
-        // 対象投稿 ID の決定（id 未指定なら現投稿）
+        self::$assets_done = true;
+        return self::assets_html() . $markup;
+    }
+
+    /**
+     * ショートコードの属性から FAQ のマークアップを返す（出すものが無ければ空文字）。
+     */
+    private function markup( array $atts, int $current_id = 0 ): string {
+        $atts = shortcode_atts( [ 'id' => '', 'open' => 'none' ], $atts, 'faq' );
+
+        // 対象投稿 ID の決定（id 未指定なら $current_id、それも無ければ現投稿）
         $explicit_id = absint( $atts['id'] );
-        $post_id     = $explicit_id;
+        $post_id     = $explicit_id ?: $current_id;
         if ( ! $post_id ) {
             $post_id = (int) get_the_ID();
             if ( ! $post_id ) {
@@ -44,11 +110,6 @@ class SQG_Shortcode {
         $post = get_post( $post_id );
         if ( ! $post ) return '';
 
-        // 対象投稿タイプ以外は描画しない
-        if ( ! in_array( $post->post_type, sqg_get_target_post_types(), true ) ) {
-            return '';
-        }
-
         // id で別投稿を明示指定した場合は、公開済み・非パスワード保護のみ描画する。
         // （現投稿＝id 省略時はページ本体のアクセス制御に委ねる。id 経路だけが
         //   非公開/下書き/保護投稿の FAQ を素通しで露出させるのを防ぐ。）
@@ -58,6 +119,8 @@ class SQG_Shortcode {
             }
         }
 
+        // 使わない投稿タイプ・ページごとのスイッチがオフの投稿は空。
+        // その場合は下のインライン CSS/JS にも進まないので、何も出力しない。
         $faqs = sqg_get_faqs( $post_id );
         if ( empty( $faqs ) ) return '';
 
@@ -69,17 +132,7 @@ class SQG_Shortcode {
             $open = 'none';
         }
 
-        $markup = self::render_faqs( $faqs, [ 'open' => $open ] );
-        if ( $markup === '' ) return '';
-
-        // インライン資産は「CSS/JS を出力しない」設定が OFF のときだけ、1リクエスト1回。
-        $assets = '';
-        if ( ! sqg_get_opt( 'disable_assets' ) && ! self::$assets_done ) {
-            self::$assets_done = true;
-            $assets            = self::assets_html();
-        }
-
-        return $assets . $markup;
+        return self::render_faqs( $faqs, [ 'open' => $open ] );
     }
 
     /**
@@ -107,14 +160,15 @@ class SQG_Shortcode {
             $cls       = 'sqg-faq__item' . ( $is_open ? ' is-open' : '' );
             $open_attr = $is_open ? ' open' : '';
 
-            // 質問はエスケープ。回答は保存時に wp_kses_post 済みのためそのまま HTML 出力。
+            // 質問はエスケープ。回答は保存時に wp_kses_post 済みのため HTML のまま出し、
+            // 入力した改行は wpautop で <br>／段落にする（ショートコードは本文の wpautop の後に動くため）。
             $items .= '<details class="' . esc_attr( $cls ) . '"' . $open_attr . '>'
                     . '<summary class="sqg-faq__q">'
                     . '<span class="sqg-faq__qtext">' . esc_html( $q ) . '</span>'
                     . '<span class="sqg-faq__mark" aria-hidden="true"></span>'
                     . '</summary>'
                     . '<div class="sqg-faq__panel">'
-                    . '<div class="sqg-faq__a">' . $a . '</div>'
+                    . '<div class="sqg-faq__a">' . wpautop( $a ) . '</div>'
                     . '</div>'
                     . '</details>';
         }
@@ -145,6 +199,8 @@ class SQG_Shortcode {
 .sqg-faq__item:not([open]) .sqg-faq__panel{height:0}
 .sqg-faq__item[open] .sqg-faq__panel{height:auto}
 .sqg-faq__a{padding:0 1em 1em;line-height:1.7}
+.sqg-faq__a>:first-child{margin-top:0}
+.sqg-faq__a>:last-child{margin-bottom:0}
 CSS;
 
         $js = <<<JS

@@ -42,6 +42,24 @@
       reindex();
     });
 
+    // ページごとのスイッチ: オンで入力欄を開き、オフで隠す。
+    // 隠した入力欄も送信されるので、オフで保存しても入力した Q&A は消えない。
+    var keptText = (window.SQG && SQG.kept) ? String(SQG.kept) : '%s';
+    function filledRows() {
+      return $list.find('[data-sqg-row]').filter(function () {
+        return $(this).find('input,textarea').filter(function () { return $.trim($(this).val()) !== ''; }).length > 0;
+      }).length;
+    }
+    $wrap.on('change', '[data-sqg-toggle]', function () {
+      var on = this.checked;
+      $wrap.find('[data-sqg-body]').prop('hidden', !on);
+      $wrap.find('[data-sqg-off]').prop('hidden', on);
+      if (!on) {
+        var n = filledRows();
+        $wrap.find('[data-sqg-kept]').text(keptText.replace('%s', n)).prop('hidden', n === 0);
+      }
+    });
+
     $wrap.on('click', '[data-sqg-del]', function (e) {
       e.preventDefault();
       if ($list.find('[data-sqg-row]').length <= 1) {

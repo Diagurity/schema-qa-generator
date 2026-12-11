@@ -35,7 +35,7 @@ class SQG_Settings {
         register_setting( 'sqg_settings_group', SQG_OPTION_KEY, [
             'type'              => 'array',
             'sanitize_callback' => [ $this, 'sanitize' ],
-            'default'           => [ 'post_types' => [ 'post', 'page' ] ],
+            'default'           => [ 'post_types' => [ 'post', 'page' ], 'per_page' => [] ],
         ] );
     }
 
@@ -44,12 +44,8 @@ class SQG_Settings {
      */
     public function enqueue( $hook ): void {
         if ( 'settings_page_' . self::PAGE_SLUG !== $hook ) return;
-        $ver = function ( string $file ): string {
-            $path = SQG_DIR . $file;
-            return SQG_VERSION . ( file_exists( $path ) ? '.' . filemtime( $path ) : '' );
-        };
-        wp_enqueue_style( 'sqg-settings', SQG_URL . 'assets/css/settings.css', [ 'dashicons' ], $ver( 'assets/css/settings.css' ) );
-        wp_enqueue_script( 'sqg-settings', SQG_URL . 'assets/js/settings.js', [], $ver( 'assets/js/settings.js' ), true );
+        wp_enqueue_style( 'sqg-settings', SQG_URL . 'assets/css/settings.css', [ 'dashicons' ], sqg_asset_version( 'assets/css/settings.css' ) );
+        wp_enqueue_script( 'sqg-settings', SQG_URL . 'assets/js/settings.js', [], sqg_asset_version( 'assets/js/settings.js' ), true );
         wp_localize_script( 'sqg-settings', 'SQG_SETTINGS', [
             'copied'      => __( 'Copied', 'schema-qa-generator' ),
             'copy_failed' => __( 'Could not copy', 'schema-qa-generator' ),
@@ -68,29 +64,59 @@ class SQG_Settings {
         return $links;
     }
 
+    /**
+     * 画面からは mode[投稿タイプ] = off|all|per_page が来る。
+     * 保存する形は post_types（使う投稿タイプ）と per_page（そのうちページごとに選ぶもの）。
+     * 初回保存では WP がこの関数を2回通す（2回目は保存する形のまま来る）ので、その形も受け付ける。
+     */
     public function sanitize( $input ): array {
-        $out = [];
-        $out['post_types'] = [];
-        if ( ! empty( $input['post_types'] ) && is_array( $input['post_types'] ) ) {
-            foreach ( $input['post_types'] as $pt ) {
-                $pt = sanitize_key( $pt );
-                if ( $pt && post_type_exists( $pt ) ) {
-                    $out['post_types'][] = $pt;
-                }
+        $input = is_array( $input ) ? $input : [];
+        $use   = [];
+        $per   = [];
+        $valid = function ( $pt ): string {
+            $pt = sanitize_key( (string) $pt );
+            return ( $pt && post_type_exists( $pt ) ) ? $pt : '';
+        };
+
+        if ( isset( $input['mode'] ) && is_array( $input['mode'] ) ) {
+            foreach ( $input['mode'] as $pt => $mode ) {
+                $pt = $valid( $pt );
+                if ( ! $pt || ! in_array( $mode, [ 'all', 'per_page' ], true ) ) continue;
+                $use[] = $pt;
+                if ( $mode === 'per_page' ) $per[] = $pt;
+            }
+        } else {
+            foreach ( (array) ( $input['post_types'] ?? [] ) as $pt ) {
+                if ( $pt = $valid( $pt ) ) $use[] = $pt;
+            }
+            foreach ( (array) ( $input['per_page'] ?? [] ) as $pt ) {
+                if ( $pt = $valid( $pt ) ) $per[] = $pt;
             }
         }
-        if ( empty( $out['post_types'] ) ) {
-            $out['post_types'] = [ 'post', 'page' ];
+
+        if ( empty( $use ) ) {
+            $use = [ 'post', 'page' ];
+            $per = [];
         }
-        $out['disable_assets'] = ! empty( $input['disable_assets'] );
-        return $out;
+        $use = array_values( array_unique( $use ) );
+        return [
+            'post_types'     => $use,
+            'per_page'       => array_values( array_unique( array_intersect( $per, $use ) ) ),
+            'disable_assets' => ! empty( $input['disable_assets'] ),
+        ];
     }
 
     public function render(): void {
         if ( ! current_user_can( 'manage_options' ) ) return;
         $opt        = get_option( SQG_OPTION_KEY, [] );
         $selected   = (array) ( $opt['post_types'] ?? [ 'post', 'page' ] );
+        $per_page   = (array) ( $opt['per_page'] ?? [] );
         $disable    = ! empty( $opt['disable_assets'] );
+        $modes      = [
+            'off'      => __( 'Off', 'schema-qa-generator' ),
+            'all'      => __( 'All pages', 'schema-qa-generator' ),
+            'per_page' => __( 'Per page', 'schema-qa-generator' ),
+        ];
         $post_types = get_post_types( [ 'public' => true ], 'objects' );
         unset( $post_types['attachment'] );
         $name = esc_attr( SQG_OPTION_KEY );
@@ -154,8 +180,8 @@ CODE
             <div class="sqg-steps">
                 <div class="sqg-card sqg-howto">
                     <span class="sqg-step">1</span>
-                    <strong><?php esc_html_e( 'Choose post types', 'schema-qa-generator' ); ?></strong>
-                    <p><?php esc_html_e( 'In the settings below, choose the post types you register Q&As on.', 'schema-qa-generator' ); ?></p>
+                    <strong><?php esc_html_e( 'Choose where to use it', 'schema-qa-generator' ); ?></strong>
+                    <p><?php esc_html_e( 'In the settings below, choose for each post type: all pages, or only the pages you turn on.', 'schema-qa-generator' ); ?></p>
                 </div>
                 <div class="sqg-card sqg-howto">
                     <span class="sqg-step">2</span>
@@ -177,13 +203,33 @@ CODE
 
                 <div class="sqg-card">
                     <h2 class="sqg-card-title"><span class="dashicons dashicons-admin-page" aria-hidden="true"></span><?php esc_html_e( 'Post types', 'schema-qa-generator' ); ?></h2>
-                    <p class="sqg-desc"><?php esc_html_e( 'The chosen post types get a Q&A box on their edit screen, and their published pages output structured data. If you save with none chosen, Posts and Pages are used.', 'schema-qa-generator' ); ?></p>
-                    <div class="sqg-chips">
-                        <?php foreach ( $post_types as $pt ) : ?>
-                            <label class="sqg-chip" title="<?php echo esc_attr( $pt->name ); ?>">
-                                <input type="checkbox" name="<?php echo $name; ?>[post_types][]" value="<?php echo esc_attr( $pt->name ); ?>"<?php checked( in_array( $pt->name, $selected, true ) ); ?>>
-                                <span><?php echo esc_html( $pt->labels->singular_name ?? $pt->label ); ?></span>
-                            </label>
+                    <p class="sqg-desc"><?php esc_html_e( 'Choose how each post type uses Q&As.', 'schema-qa-generator' ); ?></p>
+                    <ul class="sqg-tips sqg-mode-tips">
+                        <li><?php
+                            /* translators: %s: "All pages" */
+                            printf( esc_html__( '%s: every edit screen has the Q&A box, and pages with Q&As output structured data.', 'schema-qa-generator' ), '<strong>' . esc_html( $modes['all'] ) . '</strong>' );
+                        ?></li>
+                        <li><?php
+                            /* translators: %s: "Per page" */
+                            printf( esc_html__( '%s: the edit screen shows only a switch, and the Q&A box opens on the pages where you turn it on. Pages with the switch off output nothing, and what you entered is kept.', 'schema-qa-generator' ), '<strong>' . esc_html( $modes['per_page'] ) . '</strong>' );
+                        ?></li>
+                        <li><?php esc_html_e( 'If you save with every type off, Posts and Pages are used on all pages.', 'schema-qa-generator' ); ?></li>
+                    </ul>
+                    <div class="sqg-modes">
+                        <?php foreach ( $post_types as $pt ) :
+                            $current = ! in_array( $pt->name, $selected, true ) ? 'off' : ( in_array( $pt->name, $per_page, true ) ? 'per_page' : 'all' );
+                            ?>
+                            <fieldset class="sqg-mode-row">
+                                <legend class="sqg-mode-name" title="<?php echo esc_attr( $pt->name ); ?>"><?php echo esc_html( $pt->labels->singular_name ?? $pt->label ); ?></legend>
+                                <div class="sqg-seg">
+                                    <?php foreach ( $modes as $value => $label ) : ?>
+                                        <label>
+                                            <input type="radio" name="<?php echo $name; ?>[mode][<?php echo esc_attr( $pt->name ); ?>]" value="<?php echo esc_attr( $value ); ?>"<?php checked( $current, $value ); ?>>
+                                            <span><?php echo esc_html( $label ); ?></span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            </fieldset>
                         <?php endforeach; ?>
                     </div>
                 </div>
@@ -263,6 +309,7 @@ CODE
                             /* translators: 1: function call, 2: shape of the returned array */
                             printf( esc_html__( '%1$s returns an array shaped like %2$s.', 'schema-qa-generator' ), '<code>sqg_get_faqs( $post_id )</code>', '<code>[ [ \'question\' =&gt; …, \'answer\' =&gt; … ], … ]</code>' );
                         ?></li>
+                        <li><?php esc_html_e( 'On a page whose switch is off (Per page), it returns an empty array, so the FAQ disappears from the theme too.', 'schema-qa-generator' ); ?></li>
                         <li><?php
                             /* translators: 1: esc_html(), 2: wp_kses_post() */
                             printf( esc_html__( 'The question is plain text, so output it through %1$s. The answer can contain line breaks and some HTML, so output it through %2$s.', 'schema-qa-generator' ), '<code>esc_html()</code>', '<code>wp_kses_post()</code>' );

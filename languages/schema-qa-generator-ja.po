@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: schema-qa-generator 1.1.0\n"
+"Project-Id-Version: schema-qa-generator 1.2.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-10 18:00+0900\n"
 "Language: ja\n"
@@ -117,12 +117,12 @@ msgid "Outputs the Q&As you register on each post as structured data for search 
 msgstr "記事に登録した Q&A を、検索エンジン向けの構造化データ（FAQPage の JSON-LD）として自動で出力します。ショートコード %s を使えば、同じ内容をページ上に開閉式で表示することもできます。"
 
 #: includes/class-settings.php
-msgid "Choose post types"
-msgstr "投稿タイプを選ぶ"
+msgid "Choose where to use it"
+msgstr "使う場所を選ぶ"
 
 #: includes/class-settings.php
-msgid "In the settings below, choose the post types you register Q&As on."
-msgstr "下の設定で、Q&A を登録する投稿タイプを選びます。"
+msgid "In the settings below, choose for each post type: all pages, or only the pages you turn on."
+msgstr "下の設定で、投稿タイプごとに「すべてのページ」か「オンにしたページだけ」かを選びます。"
 
 #: includes/class-settings.php
 msgid "Enter Q&As"
@@ -147,8 +147,8 @@ msgid "Post types"
 msgstr "対象の投稿タイプ"
 
 #: includes/class-settings.php
-msgid "The chosen post types get a Q&A box on their edit screen, and their published pages output structured data. If you save with none chosen, Posts and Pages are used."
-msgstr "選んだ投稿タイプの編集画面に Q&A の入力ボックスが付き、公開ページに構造化データが出力されます。何も選ばずに保存すると「投稿」と「固定ページ」になります。"
+msgid "Choose how each post type uses Q&As."
+msgstr "投稿タイプごとに、Q&A の使い方を選びます。"
 
 #. translators: %s: [faq] shortcode
 #: includes/class-settings.php
@@ -245,3 +245,51 @@ msgstr "%s で確かめているので、プラグインを停止してもテー
 #, php-format
 msgid "Do not put %1$s on pages where your theme shows the FAQ (it would appear twice). Without %1$s, the plugin’s CSS/JS is not output either, so the “Do not output” setting above can stay off."
 msgstr "テーマで表示するページには %1$s を置かないでください（FAQ が2つ並びます）。%1$s を使わなければプラグインの CSS/JS も出ないので、上の「出力しない」設定はオフのままで構いません。"
+
+#: includes/class-settings.php
+msgid "Off"
+msgstr "使わない"
+
+#: includes/class-settings.php
+msgid "All pages"
+msgstr "すべてのページ"
+
+#: includes/class-settings.php
+msgid "Per page"
+msgstr "ページごとに選ぶ"
+
+#: includes/class-settings.php
+#. translators: %s: "All pages"
+msgid "%s: every edit screen has the Q&A box, and pages with Q&As output structured data."
+msgstr "%s：すべての編集画面に Q&A の欄が付き、Q&A を入れたページから構造化データが出ます。"
+
+#: includes/class-settings.php
+#. translators: %s: "Per page"
+msgid "%s: the edit screen shows only a switch, and the Q&A box opens on the pages where you turn it on. Pages with the switch off output nothing, and what you entered is kept."
+msgstr "%s：編集画面にはスイッチだけが出て、オンにしたページで Q&A の欄が開きます。オフのページは何も出力せず、入力した内容は消えずに残ります。"
+
+#: includes/class-settings.php
+msgid "If you save with every type off, Posts and Pages are used on all pages."
+msgstr "すべて「使わない」で保存すると、「投稿」と「固定ページ」を「すべてのページ」で使います。"
+
+#: includes/class-metabox.php
+msgid "Use Q&As on this page"
+msgstr "このページで Q&A を使う"
+
+#: includes/class-metabox.php
+#. translators: %s: number of Q&As entered on this page
+msgid "Entered Q&As: %s. They are kept while this is off, and are output again when you turn it on."
+msgstr "入力済みの Q&A：%s 件。オフのあいだも消えずに残り、オンに戻すとまた出力されます。"
+
+#: includes/class-metabox.php
+#. translators: %s: [faq] shortcode
+msgid "The content contains %s, but it shows nothing while this is off."
+msgstr "本文に %s がありますが、オフのあいだは何も表示されません。"
+
+#: includes/class-metabox.php
+msgid "Images and icons appear on the page only. The structured data keeps the text, links, lists, headings and emphasis."
+msgstr "画像やアイコンはページの表示にだけ出ます。構造化データには、文字・リンク・箇条書き・見出し・強調だけが入ります。"
+
+#: includes/class-settings.php
+msgid "On a page whose switch is off (Per page), it returns an empty array, so the FAQ disappears from the theme too."
+msgstr "「ページごとに選ぶ」でスイッチがオフのページでは空の配列を返すので、テーマ側の FAQ も消えます。"

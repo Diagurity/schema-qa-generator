@@ -21,6 +21,8 @@ function sqg_assert( bool $cond, string $label ): void {
 
 function sqg_section( string $name ): void { echo "\n# $name\n"; }
 
+require __DIR__ . '/../includes/class-scope.php';
+
 /* ===================================================================== */
 /* Task 1: SQG_Generator が FAQPage JSON-LD を出力する（$faqs デグレ回帰） */
 /* ===================================================================== */
@@ -112,6 +114,19 @@ $s_off = $settings->sanitize( [ 'post_types' => [ 'post', 'page' ] ] );
 sqg_assert( ( $s_on['disable_assets'] ?? null ) === true, 'disable_assets=1 → true' );
 sqg_assert( ( $s_off['disable_assets'] ?? null ) === false, 'キー未指定 → false' );
 sqg_assert( $s_off['post_types'] === [ 'post', 'page' ], 'post_types のサニタイズは現状維持' );
+sqg_assert( ( $s_off['per_page'] ?? null ) === [], 'post_types だけの入力ではページごとの投稿タイプは無し' );
+
+sqg_section( '設定: 投稿タイプごとに「使わない／すべて／ページごと」' );
+$m = $settings->sanitize( [ 'mode' => [ 'post' => 'all', 'page' => 'per_page' ] ] );
+sqg_assert( $m['post_types'] === [ 'post', 'page' ] && $m['per_page'] === [ 'page' ], 'post=すべて, page=ページごと → 両方使い、page はページごと' );
+$m = $settings->sanitize( [ 'mode' => [ 'post' => 'off', 'page' => 'per_page' ] ] );
+sqg_assert( $m['post_types'] === [ 'page' ] && $m['per_page'] === [ 'page' ], 'post=使わない → post は対象から外れる' );
+$m = $settings->sanitize( [ 'mode' => [ 'post' => 'off', 'page' => 'off' ] ] );
+sqg_assert( $m['post_types'] === [ 'post', 'page' ] && $m['per_page'] === [], 'すべて「使わない」で保存したら投稿・固定ページを「すべて」で使う（従来どおり）' );
+$m = $settings->sanitize( [ 'mode' => [ 'page' => 'evil', 'nope' => 'all', 'post' => 'per_page' ] ] );
+sqg_assert( $m['post_types'] === [ 'post' ] && $m['per_page'] === [ 'post' ], '知らない値・存在しない投稿タイプは無視' );
+$again = $settings->sanitize( $settings->sanitize( [ 'mode' => [ 'post' => 'all', 'page' => 'per_page' ] ] ) );
+sqg_assert( $again['post_types'] === [ 'post', 'page' ] && $again['per_page'] === [ 'page' ], '保存済みの形をもう一度通しても変わらない（初回保存で WP が2回通すため）' );
 
 sqg_section( '設定画面: 保存値を反映したフォームとテーマ用の書き方例を出す' );
 sqg_test_reset();
@@ -119,8 +134,15 @@ $GLOBALS['sqg_test']['opt'] = [ 'post_types' => [ 'post' ], 'disable_assets' => 
 ob_start();
 ( new SQG_Settings() )->render();
 $html = ob_get_clean();
-sqg_assert( preg_match( '/name="sqg_settings\[post_types\]\[\]" value="post"[^>]*checked/', $html ) === 1, '保存済みの投稿タイプ（post）はチェック済み' );
-sqg_assert( preg_match( '/name="sqg_settings\[post_types\]\[\]" value="page"[^>]*checked/', $html ) === 0, '未選択の投稿タイプ（page）はチェックなし' );
+sqg_assert( preg_match( '/name="sqg_settings\[mode\]\[post\]" value="all"[^>]*checked/', $html ) === 1, '保存済みの投稿タイプ（post）は「すべて」' );
+sqg_assert( preg_match( '/name="sqg_settings\[mode\]\[page\]" value="off"[^>]*checked/', $html ) === 1, '未選択の投稿タイプ（page）は「使わない」' );
+$GLOBALS['sqg_test']['opt'] = [ 'post_types' => [ 'post', 'page' ], 'per_page' => [ 'page' ] ];
+ob_start();
+( new SQG_Settings() )->render();
+$html_pp = ob_get_clean();
+sqg_assert( preg_match( '/name="sqg_settings\[mode\]\[page\]" value="per_page"[^>]*checked/', $html_pp ) === 1, 'ページごとの投稿タイプ（page）は「ページごと」' );
+sqg_assert( preg_match( '/name="sqg_settings\[mode\]\[post\]" value="all"[^>]*checked/', $html_pp ) === 1, 'それ以外の使う投稿タイプ（post）は「すべて」' );
+$GLOBALS['sqg_test']['opt'] = [ 'post_types' => [ 'post' ], 'disable_assets' => true ];
 sqg_assert( preg_match( '/name="sqg_settings\[disable_assets\]"[^>]*checked/', $html ) === 1, 'CSS/JS を出さない設定がオンなら反映' );
 sqg_assert( strpos( $html, 'class="wrap sqg-settings"' ) !== false, '他の自作プラグインと同じ型のラッパー' );
 sqg_assert( strpos( $html, 'shortcode_exists( &#039;faq&#039; )' ) !== false, 'テーマ用例: ショートコードを呼ぶ書き方（無効時のガード付き）' );
@@ -200,6 +222,206 @@ $mixed = [
 ];
 $outMixed = SQG_Shortcode::render_faqs( $mixed, [ 'open' => 'none' ] );
 sqg_assert( substr_count( $outMixed, '<details' ) === 1, '質問か回答が空の行は描画しない（generator と同じ採用集合）' );
+
+/* ===================================================================== */
+/* ページごとのオン・オフ（docs/superpowers/specs/2026-12-11-per-page-toggle-design.md） */
+/* ===================================================================== */
+require __DIR__ . '/../includes/class-metabox.php';
+
+/** 1ページ分のテスト状態: page をページごとにし、FAQ とフラグを入れる */
+function sqg_pp_reset( ?string $flag, array $faqs = [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], string $content = '' ): void {
+    sqg_test_reset();
+    $GLOBALS['sqg_test']['post']              = new WP_Post( [ 'ID' => 7, 'post_type' => 'page', 'post_status' => 'publish', 'post_content' => $content ] );
+    $GLOBALS['sqg_test']['target_post_types'] = [ 'post', 'page' ];
+    $GLOBALS['sqg_test']['opt']               = [ 'per_page' => [ 'page' ] ];
+    $GLOBALS['sqg_test']['faqs']              = $faqs;
+    if ( $flag !== null ) $GLOBALS['sqg_test']['meta'][7][ SQG_Scope::ENABLED_KEY ] = $flag;
+}
+function sqg_pp_jsonld(): string {
+    ob_start();
+    ( new SQG_Generator() )->output();
+    return (string) ob_get_clean();
+}
+function sqg_pp_metabox(): string {
+    ob_start();
+    ( new SQG_Metabox() )->render( $GLOBALS['sqg_test']['post'] );
+    return (string) ob_get_clean();
+}
+
+sqg_section( 'ページごと: オン・オフの判定' );
+sqg_pp_reset( '0' );
+sqg_assert( SQG_Scope::is_enabled( 7 ) === false, 'オフで保存したページはオフ' );
+sqg_pp_reset( '1' );
+sqg_assert( SQG_Scope::is_enabled( 7 ) === true, 'オンで保存したページはオン' );
+sqg_pp_reset( null );
+sqg_assert( SQG_Scope::is_enabled( 7 ) === true, 'まだ切り替えていなくても Q&A が入っているページはオン（設定を変えた途端に消えない）' );
+sqg_pp_reset( null, [] );
+sqg_assert( SQG_Scope::is_enabled( 7 ) === false, 'まだ切り替えておらず Q&A も無いページはオフ' );
+sqg_pp_reset( '0' );
+$GLOBALS['sqg_test']['opt'] = [];
+sqg_assert( SQG_Scope::is_enabled( 7 ) === true, '「すべて」の投稿タイプではフラグに関係なくオン' );
+sqg_pp_reset( '1' );
+$GLOBALS['sqg_test']['target_post_types'] = [ 'post' ];
+sqg_assert( SQG_Scope::is_enabled( 7 ) === false, '「使わない」の投稿タイプはオフ' );
+sqg_pp_reset( '1' );
+$GLOBALS['sqg_test']['target_post_types'] = [ 'post' ];
+sqg_assert( SQG_Scope::is_per_page( 'page' ) === false, '使わない投稿タイプは per_page に残っていてもページごと扱いしない' );
+
+sqg_section( 'ページごと: オフのページは JSON-LD を出さない' );
+sqg_pp_reset( '0' );
+sqg_assert( sqg_pp_jsonld() === '', 'オフで保存したページの JSON-LD は出ない' );
+sqg_pp_reset( '1' );
+sqg_assert( strpos( sqg_pp_jsonld(), 'application/ld+json' ) !== false, 'オンなら JSON-LD を出す' );
+sqg_pp_reset( null );
+sqg_assert( strpos( sqg_pp_jsonld(), 'application/ld+json' ) !== false, '切り替え前から Q&A があるページは出し続ける' );
+
+sqg_section( 'ページごと: オフのページの [faq] は何も出さない（CSS/JS も）' );
+sqg_pp_reset( '0' );
+$scPP = new SQG_Shortcode();
+sqg_assert( $scPP->render( [] ) === '', 'オフのページの [faq] は空（<style>/<script> も出ない）' );
+$GLOBALS['sqg_test']['posts'][7] = $GLOBALS['sqg_test']['post'];   // オフのページ 7
+$GLOBALS['sqg_test']['post']     = new WP_Post( [ 'ID' => 8, 'post_type' => 'post', 'post_status' => 'publish' ] ); // 表示中はオンの投稿 8
+$GLOBALS['sqg_test']['faqs']     = [ 7 => [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], 8 => [ [ 'question' => 'Q8', 'answer' => 'A8' ] ] ];
+sqg_assert( strpos( $scPP->render( [] ), 'Q8' ) !== false, '（前提）表示中の投稿 8 自身の [faq] は出る' );
+sqg_assert( $scPP->render( [ 'id' => '7' ] ) === '', '別のページから [faq id] でオフのページを指しても空' );
+sqg_assert( sqg_get_faqs( 7 ) === [], 'テーマ用の sqg_get_faqs() もオフなら空' );
+sqg_assert( SQG_Scope::saved_faqs( 7 ) === [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], '入力した Q&A 自体は残っている' );
+
+sqg_section( 'ページごと: 編集画面のスイッチ' );
+sqg_pp_reset( null, [] );
+$mb = sqg_pp_metabox();
+sqg_assert( preg_match( '/<input type="checkbox" name="sqg_enabled" value="1"[^>]*>/', $mb, $sw ) === 1 && strpos( $sw[0], 'checked' ) === false, 'ページごとの投稿タイプではスイッチを出し、未使用ならオフ' );
+sqg_assert( preg_match( '/data-sqg-body[^>]*hidden/', $mb ) === 1, 'オフのあいだは入力欄を隠す' );
+sqg_pp_reset( '1' );
+$mb = sqg_pp_metabox();
+sqg_assert( preg_match( '/<input type="checkbox" name="sqg_enabled" value="1"[^>]*checked/', $mb ) === 1, 'オンのページはスイッチがオン' );
+sqg_assert( preg_match( '/data-sqg-body[^>]*hidden/', $mb ) === 0, 'オンなら入力欄を見せる' );
+sqg_pp_reset( '0' );
+$GLOBALS['sqg_test']['opt'] = [];
+$mb = sqg_pp_metabox();
+sqg_assert( strpos( $mb, 'name="sqg_enabled"' ) === false && preg_match( '/data-sqg-body[^>]*hidden/', $mb ) === 0, '「すべて」の投稿タイプではスイッチを出さず、入力欄は従来どおり' );
+
+sqg_pp_reset( '0', [ [ 'question' => '駐車場は？', 'answer' => 'あります' ], [ 'question' => 'Q2', 'answer' => 'A2' ] ] );
+$mb = sqg_pp_metabox();
+sqg_assert( strpos( $mb, 'value="駐車場は？"' ) !== false && strpos( $mb, '>あります</textarea>' ) !== false, 'オフでも入力済みの Q&A は（隠れた）入力欄に残る' );
+sqg_assert( strpos( html_entity_decode( strip_tags( $mb ) ), 'Entered Q&As: 2.' ) !== false, 'オフのとき入力済みの件数を知らせる' );
+sqg_assert( strpos( strip_tags( $mb ), 'contains [faq]' ) === false, '本文に [faq] が無ければその知らせは出さない' );
+
+sqg_pp_reset( '0', [], "前文\n[faq open=\"first\"]\n後文" );
+sqg_assert( strpos( strip_tags( sqg_pp_metabox() ), 'contains [faq]' ) !== false, 'オフで本文に [faq] があれば「何も表示されない」と知らせる' );
+sqg_assert( SQG_Metabox::has_own_faq_shortcode( '[sqg_faq]', 7 ) === true, '[sqg_faq] も本文の [faq] として数える' );
+sqg_assert( SQG_Metabox::has_own_faq_shortcode( '[faq id="12"]', 7 ) === false, '別ページを指す [faq id] は数えない' );
+sqg_assert( SQG_Metabox::has_own_faq_shortcode( '[faq id="7"]', 7 ) === true, '自分自身を指す [faq id] は数える' );
+sqg_assert( SQG_Metabox::has_own_faq_shortcode( '[faq id="0"] [faq data-id="12"]', 7 ) === true, 'id が 0 や id 以外の属性なら自分の FAQ として数える' );
+sqg_assert( SQG_Metabox::has_own_faq_shortcode( '<!-- [faq] -->', 7 ) === false, 'HTML コメントの中の [faq]（WordPress は動かさない）は数えない' );
+sqg_assert( SQG_Metabox::has_own_faq_shortcode( '[faqs] [faq_list]', 7 ) === false, '似た名前のショートコードは数えない' );
+
+sqg_section( 'ページごと: 保存（オフにしても入力は消さない）' );
+$mbSave = new SQG_Metabox();
+$rows   = [ [ 'question' => '駐車場は？', 'answer' => 'あります' ] ];
+sqg_pp_reset( '1', [] );
+$_POST = [ 'sqg_nonce' => 'ok', 'sqg_enabled' => '0', 'sqg_faqs' => $rows ];
+$mbSave->save( 7, $GLOBALS['sqg_test']['post'] );
+sqg_assert( ( $GLOBALS['sqg_test']['meta'][7][ SQG_Scope::ENABLED_KEY ] ?? null ) === '0', 'スイッチをオフで保存 → フラグは 0' );
+sqg_assert( ( $GLOBALS['sqg_test']['meta'][7][ SQG_META_KEY ] ?? null ) === $rows, 'オフで保存しても Q&A は保存される（消えない）' );
+sqg_assert( sqg_pp_jsonld() === '', 'オフで保存した後は JSON-LD が出ない' );
+$_POST = [ 'sqg_nonce' => 'ok', 'sqg_enabled' => '1', 'sqg_faqs' => $rows ];
+$mbSave->save( 7, $GLOBALS['sqg_test']['post'] );
+sqg_assert( ( $GLOBALS['sqg_test']['meta'][7][ SQG_Scope::ENABLED_KEY ] ?? null ) === '1', 'オンに戻して保存 → フラグは 1' );
+sqg_assert( strpos( sqg_pp_jsonld(), '駐車場は？' ) !== false, 'オンに戻すと元の Q&A で JSON-LD が出る' );
+sqg_pp_reset( null, [] );
+$GLOBALS['sqg_test']['opt'] = [];
+$_POST = [ 'sqg_nonce' => 'ok', 'sqg_enabled' => '0', 'sqg_faqs' => $rows ];
+$mbSave->save( 7, $GLOBALS['sqg_test']['post'] );
+sqg_assert( ! isset( $GLOBALS['sqg_test']['meta'][7][ SQG_Scope::ENABLED_KEY ] ), '「すべて」の投稿タイプではスイッチの値が来てもフラグを書かない' );
+$_POST = [];
+
+/* ===================================================================== */
+/* 回答の HTML: JSON-LD は Google が使うタグだけ／[faq] は改行を効かせる   */
+/* ===================================================================== */
+sqg_section( 'JSON-LD: Google が表示に使うタグだけを残す' );
+sqg_test_reset();
+$GLOBALS['sqg_test']['faqs'] = [ [
+    'question' => 'Q',
+    'answer'   => "line one\nline two\n<ul>\n<li class=\"x\">item</li>\n</ul>\n<img src=\"/x.png\" alt=\"\"> <span class=\"ic\">★</span> <a href=\"/a/\" target=\"_blank\" rel=\"noopener\">link</a> <i class=\"fa fa-phone\"></i><strong style=\"color:red\">bold</strong> <a href=\"https://other.example/x?a=1&amp;b=2\">ext</a> <a href=\"//cdn.example/y\">cdn</a>",
+] ];
+preg_match( '#<script type="application/ld\+json">(.*?)</script>#s', sqg_pp_jsonld(), $jm );
+$ans = (string) ( json_decode( $jm[1] ?? '{}', true )['mainEntity'][0]['acceptedAnswer']['text'] ?? '' );
+sqg_assert( strpos( $ans, 'line one<br>line two<ul><li>item</li></ul>' ) !== false, '改行は <br>、リストはそのまま（属性は外す）' );
+sqg_assert( strpos( $ans, '<img' ) === false, '画像は入れない' );
+sqg_assert( strpos( $ans, '<span' ) === false && strpos( $ans, '★' ) !== false, 'span はタグだけ外して中の文字は残す' );
+sqg_assert( strpos( $ans, '<a href="https://example.com/a/">link</a>' ) !== false, '/ 始まりのリンクはサイトの URL を付け、href 以外の属性は外す' );
+sqg_assert( strpos( $ans, '<a href="https://other.example/x?a=1&amp;b=2">ext</a>' ) !== false, '外部リンクはそのまま' );
+sqg_assert( strpos( $ans, '<a href="//cdn.example/y">cdn</a>' ) !== false, '// 始まりのリンクにはサイトの URL を付けない' );
+sqg_assert( strpos( $ans, '<strong>bold</strong>' ) !== false && strpos( $ans, 'style=' ) === false, '太字は残し style は外す' );
+sqg_assert( strpos( $ans, '<i' ) === false, '中身の無いアイコン（<i class>）は入れない' );
+sqg_assert( strpos( $ans, 'class=' ) === false, 'class は入れない' );
+
+sqg_section( 'JSON-LD: href は本物の href だけを使い、危ない種類のリンクは入れない' );
+$sqg_answer = function ( string $answer ): string {
+    $GLOBALS['sqg_test']['faqs'] = [ [ 'question' => 'Q', 'answer' => $answer ] ];
+    preg_match( '#<script type="application/ld\+json">(.*?)</script>#s', sqg_pp_jsonld(), $m );
+    return (string) ( json_decode( $m[1] ?? '{}', true )['mainEntity'][0]['acceptedAnswer']['text'] ?? '' );
+};
+sqg_test_reset();
+sqg_assert( $sqg_answer( '<a data-href="javascript:alert(1)" href="https://ok.example/">x</a>' ) === '<a href="https://ok.example/">x</a>', 'data-href は href として読まない' );
+sqg_assert( $sqg_answer( '<a title="y href=javascript:alert(1)" href="/z/">t</a>' ) === '<a href="https://example.com/z/">t</a>', 'ほかの属性の値に書いた href= は読まない' );
+sqg_assert( strpos( $sqg_answer( '<a href="javascript:alert(1)">t</a>' ), 'javascript:' ) === false, 'javascript: のリンクは入れない' );
+sqg_assert( $sqg_answer( '<a href="mailto:info@example.com">m</a>' ) === '<a href="mailto:info@example.com">m</a>', 'mailto: などの普通のリンクはそのまま' );
+sqg_assert( $sqg_answer( '<strong><i class="fa"></i></strong>本文' ) === '本文', '入れ子の空のタグも残さない' );
+$GLOBALS['sqg_test']['home'] = 'https://ex.example/blog';
+sqg_assert( $sqg_answer( '<a href="/blog/contact/">c</a>' ) === '<a href="https://ex.example/blog/contact/">c</a>', 'サブフォルダのサイトでも / 始まりのリンクに付けるのはスキームとホストだけ' );
+$GLOBALS['sqg_test']['home'] = 'http://localhost:8080';
+sqg_assert( $sqg_answer( '<a href="/x/">x</a>' ) === '<a href="http://localhost:8080/x/">x</a>', 'ポート番号付きのサイトでもポートを残す' );
+
+sqg_section( '[faq] の CSS/JS: 本文に中身のある [faq] があれば <head> に1回（目次プラグインが先に裏で描画しても付く）' );
+$sqg_reset_assets = 'sqg_reset_shortcode_state';
+$scH = new SQG_Shortcode();
+$head = function () use ( $scH ) { ob_start(); $scH->head_assets(); return (string) ob_get_clean(); };
+
+sqg_pp_reset( '1', [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], "前文\n[faq open=\"first\"]\n後文" );
+$sqg_reset_assets();
+$h = $head();
+sqg_assert( strpos( $h, '<style>' ) !== false && strpos( $h, '<script>' ) !== false, 'オンで本文に [faq] → <head> に CSS/JS を出す' );
+$thrown_away = $scPP->render( [ 'open' => 'first' ] ); // 目次プラグインの裏の描画（出力は捨てられる）
+$real        = $scPP->render( [ 'open' => 'first' ] );
+sqg_assert( strpos( $real, '<details' ) !== false && strpos( $real, '<style' ) === false, '本物の本文には FAQ だけ（CSS/JS は <head> に出済み）' );
+
+sqg_pp_reset( '1', [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], "前文\n[faq]\n後文" );
+$early = $scPP->render( [] );   // wp_head の途中などで、ほかのプラグインが本文を先に裏で描画
+$h     = $head();
+$real  = $scPP->render( [] );
+sqg_assert( strpos( $early, '<style' ) === false, '<head> より前の裏の描画では CSS/JS を出さない（使い切らない）' );
+sqg_assert( strpos( $h, '<style>' ) !== false && strpos( $h, '<script>' ) !== false, 'その後の <head> で CSS/JS を出す' );
+sqg_assert( strpos( $real, '<details' ) !== false && strpos( $real, '<style' ) === false, '本物の本文には FAQ だけ' );
+sqg_assert( $head() === '', '<head> に出すのは1回だけ' );
+
+sqg_pp_reset( '0', [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], '[faq]' );
+$sqg_reset_assets();
+sqg_assert( $head() === '', 'オフのページは本文に [faq] があっても <head> に何も出さない' );
+sqg_pp_reset( '1', [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], '[faq]' );
+$GLOBALS['sqg_test']['password_required'] = true;
+sqg_assert( $head() === '', 'パスワード保護中のページ（本文の代わりにパスワード欄が出る）には出さない' );
+sqg_pp_reset( '1', [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], '<!-- [faq] -->' );
+sqg_assert( $head() === '', 'HTML コメントの中の [faq] では出さない' );
+sqg_pp_reset( '1', [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], '本文だけ' );
+$sqg_reset_assets();
+sqg_assert( $head() === '', '本文に [faq] が無ければ出さない' );
+sqg_pp_reset( '1', [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], '[[faq]] の書き方の説明' );
+$sqg_reset_assets();
+sqg_assert( $head() === '', '[[faq]]（文字として見せる書き方）では出さない' );
+sqg_pp_reset( '1', [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], '[faq]' );
+$GLOBALS['sqg_test']['opt']['disable_assets'] = true;
+$sqg_reset_assets();
+sqg_assert( $head() === '', '「CSS/JS を出力しない」がオンなら出さない' );
+sqg_pp_reset( '1', [ [ 'question' => 'Q1', 'answer' => 'A1' ] ], '本文だけ' );
+$sqg_reset_assets();
+$head();
+sqg_assert( strpos( $scPP->render( [] ), '<style' ) !== false, 'テーマのテンプレートから呼ぶ場合（本文に [faq] なし）は従来どおり最初の描画で出す' );
+
+sqg_section( '[faq]: 入力した改行を効かせる' );
+$outBr = SQG_Shortcode::render_faqs( [ [ 'question' => 'Q', 'answer' => "line one\nline two" ] ] );
+sqg_assert( strpos( $outBr, 'line one<br' ) !== false, '回答の改行は <br> になる' );
 
 /* ===================================================================== */
 /* 更新チェッカー: diagurity.com/wp-plugins/ の配信仕様                    */

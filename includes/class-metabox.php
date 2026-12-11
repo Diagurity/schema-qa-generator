@@ -25,8 +25,9 @@ class SQG_Metabox {
         $screen = get_current_screen();
         if ( ! $screen || ! in_array( $screen->post_type, sqg_get_target_post_types(), true ) ) return;
 
-        wp_enqueue_style( 'sqg-admin', SQG_URL . 'assets/css/admin.css', [], SQG_VERSION );
-        wp_enqueue_script( 'sqg-admin', SQG_URL . 'assets/js/admin.js', [ 'jquery' ], SQG_VERSION, true );
+        // 版にファイルの更新時刻を付ける（更新したときにブラウザが古い JS/CSS を使い続けない）
+        wp_enqueue_style( 'sqg-admin', SQG_URL . 'assets/css/admin.css', [], sqg_asset_version( 'assets/css/admin.css' ) );
+        wp_enqueue_script( 'sqg-admin', SQG_URL . 'assets/js/admin.js', [ 'jquery' ], sqg_asset_version( 'assets/js/admin.js' ), true );
         wp_localize_script( 'sqg-admin', 'SQG', [
             'max_rows' => SQG_MAX_ROWS,
             'tpl'      => $this->row_html( '__INDEX__', '', '' ),
@@ -34,14 +35,59 @@ class SQG_Metabox {
             'count'    => __( '%1$s rows (max %2$s)', 'schema-qa-generator' ),
             /* translators: %s: maximum number of rows */
             'max_msg'  => __( 'You can add up to %s rows.', 'schema-qa-generator' ),
+            'kept'     => $this->kept_text(),
         ] );
+    }
+
+    /** オフのときの「入力済みの件数」の文（%s に件数） */
+    private function kept_text(): string {
+        /* translators: %s: number of Q&As entered on this page */
+        return __( 'Entered Q&As: %s. They are kept while this is off, and are output again when you turn it on.', 'schema-qa-generator' );
+    }
+
+    /**
+     * 本文に、このページ自身の Q&A を出す [faq] / [sqg_faq] があるか（id 指定で別ページを指すものは数えない）。
+     */
+    public static function has_own_faq_shortcode( string $content, int $post_id ): bool {
+        foreach ( SQG_Shortcode::find_in_content( $content ) as $attrs ) {
+            $atts = shortcode_parse_atts( $attrs );
+            $id   = is_array( $atts ) ? absint( $atts['id'] ?? 0 ) : 0;
+            if ( ! $id || $id === $post_id ) return true;
+        }
+        return false;
     }
 
     public function render( \WP_Post $post ): void {
         wp_nonce_field( 'sqg_save_' . $post->ID, 'sqg_nonce' );
-        $faqs = sqg_get_faqs( $post->ID );
+        // オフのページでも入力済みの Q&A を（隠した入力欄に）出す。保存し直しても消えないように。
+        $faqs     = SQG_Scope::saved_faqs( $post->ID );
+        $per_page = SQG_Scope::is_per_page( $post->post_type );
+        $enabled  = ! $per_page || SQG_Scope::is_enabled( $post );
+        $count    = count( $faqs );
+        $has_faq  = self::has_own_faq_shortcode( (string) $post->post_content, (int) $post->ID );
         ?>
-        <div class="sqg-wrap">
+        <div class="sqg-wrap" data-sqg-wrap>
+            <?php if ( $per_page ) : ?>
+                <div class="sqg-toggle">
+                    <input type="hidden" name="sqg_enabled" value="0">
+                    <label class="sqg-switch">
+                        <input type="checkbox" name="sqg_enabled" value="1" data-sqg-toggle<?php echo $enabled ? ' checked' : ''; ?>>
+                        <span class="sqg-switch-ui" aria-hidden="true"></span>
+                        <span class="sqg-switch-label"><?php esc_html_e( 'Use Q&As on this page', 'schema-qa-generator' ); ?></span>
+                    </label>
+                </div>
+                <div class="sqg-off-notes" data-sqg-off<?php echo $enabled ? ' hidden' : ''; ?>>
+                    <p class="sqg-off-note" data-sqg-kept<?php echo $count ? '' : ' hidden'; ?>><?php echo esc_html( sprintf( $this->kept_text(), $count ) ); ?></p>
+                    <?php if ( $has_faq ) : ?>
+                        <p class="sqg-off-note"><?php
+                            /* translators: %s: [faq] shortcode */
+                            printf( esc_html__( 'The content contains %s, but it shows nothing while this is off.', 'schema-qa-generator' ), '<code>[faq]</code>' );
+                        ?></p>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
+            <div class="sqg-body" data-sqg-body<?php echo $enabled ? '' : ' hidden'; ?>>
             <p class="sqg-intro">
                 <?php
                 /* translators: %s: FAQPage */
@@ -60,6 +106,7 @@ class SQG_Metabox {
                     '<code>&lt;a&gt;</code>',
                     '<code>&lt;br&gt;</code>'
                 );
+                echo '<br>' . esc_html__( 'Images and icons appear on the page only. The structured data keeps the text, links, lists, headings and emphasis.', 'schema-qa-generator' );
                 ?>
             </div>
 
@@ -78,6 +125,7 @@ class SQG_Metabox {
             <div class="sqg-actions">
                 <button type="button" class="button button-secondary" data-sqg-add><?php esc_html_e( '+ Add a row', 'schema-qa-generator' ); ?></button>
                 <span class="sqg-count" data-sqg-count></span>
+            </div>
             </div>
         </div>
         <?php
@@ -118,6 +166,12 @@ class SQG_Metabox {
 
         $nonce = $_POST['sqg_nonce'] ?? '';
         if ( ! $nonce || ! wp_verify_nonce( $nonce, 'sqg_save_' . $post_id ) ) return;
+
+        // ページごとの投稿タイプだけ、スイッチの状態を保存する。
+        // 入力欄はオフでも隠れているだけで送られてくるので、下の Q&A の保存は同じように行う（オフにしても消えない）。
+        if ( isset( $_POST['sqg_enabled'] ) && SQG_Scope::is_per_page( $post->post_type ) ) {
+            update_post_meta( $post_id, SQG_Scope::ENABLED_KEY, $_POST['sqg_enabled'] === '1' ? '1' : '0' );
+        }
 
         $raw = $_POST['sqg_faqs'] ?? [];
         if ( ! is_array( $raw ) ) {

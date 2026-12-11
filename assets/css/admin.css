@@ -109,3 +109,88 @@ textarea.sqg-fi {
   color: #646970;
   font-size: 12px;
 }
+
+/* ページごとのスイッチ（設定で「ページごとに選ぶ」にした投稿タイプだけ） */
+.sqg-toggle {
+  margin: 2px 0;
+}
+
+.sqg-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.sqg-switch input {
+  position: absolute;
+  opacity: 0;
+}
+
+.sqg-switch-ui {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: #c3c4c7;
+  transition: background 0.15s;
+}
+
+.sqg-switch-ui::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s;
+}
+
+.sqg-switch input:checked + .sqg-switch-ui {
+  background: #2271b1;
+}
+
+.sqg-switch input:checked + .sqg-switch-ui::after {
+  transform: translateX(18px);
+}
+
+.sqg-switch input:focus-visible + .sqg-switch-ui {
+  outline: 2px solid #2271b1;
+  outline-offset: 2px;
+}
+
+.sqg-switch-label {
+  font-weight: 600;
+}
+
+.sqg-off-note {
+  margin: 8px 0 0;
+  color: #646970;
+  font-size: 12px;
+}
+
+.sqg-off-note code {
+  font-size: 11px;
+}
+
+.sqg-toggle + .sqg-off-notes + .sqg-body:not([hidden]) {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f1;
+}
+
+.sqg-wrap [hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sqg-switch-ui,
+  .sqg-switch-ui::after {
+    transition: none;
+  }
+}

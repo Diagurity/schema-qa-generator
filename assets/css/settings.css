@@ -135,42 +135,81 @@
 	font-size: 13px;
 }
 
-/* 投稿タイプのチップ */
-.sqg-chips {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin-top: 14px;
+/* 投稿タイプごとの使い方（使わない／すべて／ページごと） */
+.sqg-mode-tips {
+	margin-bottom: 14px;
 }
 
-.sqg-chip {
+.sqg-modes {
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--sqg-line);
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.sqg-mode-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin: 0;
+	padding: 10px 14px;
+	border: 0;
+	min-width: 0;
+}
+
+.sqg-mode-row + .sqg-mode-row {
+	border-top: 1px solid var(--sqg-line);
+}
+
+.sqg-mode-name {
+	float: left; /* legend を行の中に並べる */
+	padding: 0;
+	font-weight: 600;
+}
+
+.sqg-seg {
+	display: inline-flex;
+	border: 1px solid var(--sqg-line);
+	border-radius: 999px;
+	background: var(--sqg-soft);
+	overflow: hidden;
+}
+
+.sqg-seg label {
 	position: relative;
 }
 
-.sqg-chip input {
+.sqg-seg input {
 	position: absolute;
 	opacity: 0;
 }
 
-.sqg-chip span {
+.sqg-seg span {
 	display: inline-block;
-	padding: 7px 16px;
-	border: 1px solid var(--sqg-line);
-	border-radius: 999px;
-	background: var(--sqg-soft);
+	padding: 6px 14px;
 	cursor: pointer;
-	transition: background 0.15s, border-color 0.15s;
+	transition: background 0.15s, color 0.15s;
 }
 
-.sqg-chip input:checked + span {
-	border-color: var(--sqg-brand2);
+.sqg-seg label + label span {
+	border-left: 1px solid var(--sqg-line);
+}
+
+.sqg-seg input:checked + span {
 	background: var(--sqg-brand2);
 	color: #fff;
 }
 
-.sqg-chip input:focus-visible + span {
+.sqg-seg input[value="off"]:checked + span {
+	background: #8c8f94;
+}
+
+.sqg-seg input:focus-visible + span {
 	outline: 2px solid var(--sqg-brand2);
-	outline-offset: 2px;
+	outline-offset: -2px;
 }
 
 /* オン/オフ スイッチ */
@@ -389,7 +428,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.sqg-chip span,
+	.sqg-seg span,
 	.sqg-switch-ui,
 	.sqg-switch-ui::after {
 		transition: none;
